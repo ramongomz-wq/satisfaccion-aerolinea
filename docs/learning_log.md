@@ -22,6 +22,7 @@ A growing reference of tips, shortcuts, and workflows learned while building thi
 - **Workspace extensions** (Python, Jupyter, Git tools, linters) need to be installed inside **WSL** once per WSL distro:
   1. Open Extensions (`Ctrl+Shift+X`).
   2. Click **"Install in WSL"** on the ones you want under `LOCAL - INSTALLED`, or press `Ctrl+Shift+P` → **`Install Local Extensions`** to install several at once.
+- **Check which extensions are installed in WSL (from terminal):** Run `code --list-extensions` (`--list-extensions` prints every extension ID currently installed in your WSL environment without opening a new window).
 
 ### Opening your Ubuntu terminal inside WSL
 - Once your project is open in WSL, **`bash` IS your Ubuntu Linux terminal** (you won't see a separate "Ubuntu (WSL)" entry because you are already *inside* Ubuntu).
@@ -32,6 +33,7 @@ A growing reference of tips, shortcuts, and workflows learned while building thi
 - **Toggle Bottom Panel (Terminal):** `Ctrl+J` *(or `Ctrl+ñ` on a Spanish keyboard)* — **hides** the panel while keeping your terminal alive in the background (clicking the trash can 🗑️ kills it).
 - **Bring back your existing hidden terminal from the menu:** Use **`View → Terminal`** (NOT `Terminal → New Terminal`, which opens a brand-new session!).
 - **Toggle Right Sidebar (Secondary Side Bar):** `Ctrl+Alt+B`.
+- **Open Explorer / Reset messed-up panels:** Press `Ctrl+Shift+E` to jump to the Explorer, or `Ctrl+Shift+P` → **`View: Reset View Locations`** to restore all VS Code panels to their default sides.
 - **Zen Mode (distraction-free view):** Press `Ctrl+K`, release, then `Z` *(press `Esc` twice to exit)*.
 
 ### Bash gotcha: `event not found` with `!`
