@@ -22,6 +22,7 @@ A growing reference of tips, shortcuts, and workflows learned while building thi
 - **Workspace extensions** (Python, Jupyter, Git tools, linters) need to be installed inside **WSL** once per WSL distro:
   1. Open Extensions (`Ctrl+Shift+X`).
   2. Click **"Install in WSL"** on the ones you want under `LOCAL - INSTALLED`, or press `Ctrl+Shift+P` → **`Install Local Extensions`** to install several at once.
+- **Check which extensions are installed in WSL (from terminal):** Run `code --list-extensions` (`--list-extensions` prints every extension ID currently installed in your WSL environment without opening a new window).
 
 ### Opening your Ubuntu terminal inside WSL
 - Once your project is open in WSL, **`bash` IS your Ubuntu Linux terminal** (you won't see a separate "Ubuntu (WSL)" entry because you are already *inside* Ubuntu).
@@ -32,6 +33,7 @@ A growing reference of tips, shortcuts, and workflows learned while building thi
 - **Toggle Bottom Panel (Terminal):** `Ctrl+J` *(or `Ctrl+ñ` on a Spanish keyboard)* — **hides** the panel while keeping your terminal alive in the background (clicking the trash can 🗑️ kills it).
 - **Bring back your existing hidden terminal from the menu:** Use **`View → Terminal`** (NOT `Terminal → New Terminal`, which opens a brand-new session!).
 - **Toggle Right Sidebar (Secondary Side Bar):** `Ctrl+Alt+B`.
+- **Open Explorer / Reset messed-up panels:** Press `Ctrl+Shift+E` to jump to the Explorer, or `Ctrl+Shift+P` → **`View: Reset View Locations`** to restore all VS Code panels to their default sides.
 - **Zen Mode (distraction-free view):** Press `Ctrl+K`, release, then `Z` *(press `Esc` twice to exit)*.
 
 ### Bash gotcha: `event not found` with `!`
@@ -145,3 +147,14 @@ A boxplot slices all values from smallest to largest into **4 quarters (25% each
 - **Line inside the box:** The **Median (50%)** — exact middle value.
 - **Whiskers (top/bottom T-lines):** The typical min/max range (values outside are **outliers**, hidden when `showfliers=False`).
 - **Quick read:** Taller box = more spread/variation; higher box = larger values.
+
+### Optimizing DataFrame memory & processing (*downcasting*)
+- **Measure RAM usage (in MB):** `df.memory_usage(deep=True).sum() / 1024**2`
+- **Downcast integers (`int64` → `int8` / `int16`):** `df[cols] = df[cols].astype("int8")` (-128..127 for ratings/ages) or `.astype("int16")` (-32,768..32,767 for distances/delays) — cuts memory up to 87.5%.
+- **Downcast decimals (`float64` → `float32`):** `df[col] = df[col].astype("float32")` — half the RAM and faster for ML/Keras without losing useful precision.
+- **Repeated text (`object`/`str` → `category`):** `df[cols] = df[cols].astype("category")` — stores each unique label once + 1-byte codes underneath (huge savings on columns like `Class`, `Gender`, `satisfaction`).
+- **Other big wins on large datasets:** Drop unused columns early (`usecols`), use vectorized ops instead of Python `for` loops, and save/load in **Parquet** instead of CSV (smaller, faster, preserves dtypes).
+
+### Multicollinearity (*multicolinealidad*)
+- **What it is:** Two input columns that say almost the same thing (correlation near `1.0`, like `Departure Delay` vs `Arrival Delay` = `0.97` — like giving a model both left-shoe size and right-shoe size).
+- **Why care:** Linear models (e.g. Logistic Regression) get confused splitting weight between the "twins", making coefficients unstable; usually keep only one of the pair (trees like Random Forest handle it better, though feature importance still splits between them).
