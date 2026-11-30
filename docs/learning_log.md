@@ -147,3 +147,14 @@ A boxplot slices all values from smallest to largest into **4 quarters (25% each
 - **Line inside the box:** The **Median (50%)** — exact middle value.
 - **Whiskers (top/bottom T-lines):** The typical min/max range (values outside are **outliers**, hidden when `showfliers=False`).
 - **Quick read:** Taller box = more spread/variation; higher box = larger values.
+
+### Optimizing DataFrame memory & processing (*downcasting*)
+- **Measure RAM usage (in MB):** `df.memory_usage(deep=True).sum() / 1024**2`
+- **Downcast integers (`int64` → `int8` / `int16`):** `df[cols] = df[cols].astype("int8")` (-128..127 for ratings/ages) or `.astype("int16")` (-32,768..32,767 for distances/delays) — cuts memory up to 87.5%.
+- **Downcast decimals (`float64` → `float32`):** `df[col] = df[col].astype("float32")` — half the RAM and faster for ML/Keras without losing useful precision.
+- **Repeated text (`object`/`str` → `category`):** `df[cols] = df[cols].astype("category")` — stores each unique label once + 1-byte codes underneath (huge savings on columns like `Class`, `Gender`, `satisfaction`).
+- **Other big wins on large datasets:** Drop unused columns early (`usecols`), use vectorized ops instead of Python `for` loops, and save/load in **Parquet** instead of CSV (smaller, faster, preserves dtypes).
+
+### Multicollinearity (*multicolinealidad*)
+- **What it is:** Two input columns that say almost the same thing (correlation near `1.0`, like `Departure Delay` vs `Arrival Delay` = `0.97` — like giving a model both left-shoe size and right-shoe size).
+- **Why care:** Linear models (e.g. Logistic Regression) get confused splitting weight between the "twins", making coefficients unstable; usually keep only one of the pair (trees like Random Forest handle it better, though feature importance still splits between them).
