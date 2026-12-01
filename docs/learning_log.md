@@ -133,6 +133,7 @@ Press **`Esc`** first to enter *Command Mode* (cursor stops blinking inside the 
 - **`A`** / **`B`** → Insert a new cell **A**bove / **B**elow
 - **`DD`** (press `D` twice) → Delete the selected cell
 - **`Shift+Enter`** → Run the cell and move to the next one
+- **`L`** (in Command Mode) → Toggle **L**ine numbers inside notebook cells (or set `notebook.lineNumbers` to `on` in Settings `Ctrl+,` to always show them)
 - *(Mouse option: click the **`...`** menu on the top-right of the cell → **Change Cell to Markdown / Code**.)*
 
 ### Handy Pandas EDA tricks
@@ -158,3 +159,37 @@ A boxplot slices all values from smallest to largest into **4 quarters (25% each
 ### Multicollinearity (*multicolinealidad*)
 - **What it is:** Two input columns that say almost the same thing (correlation near `1.0`, like `Departure Delay` vs `Arrival Delay` = `0.97` — like giving a model both left-shoe size and right-shoe size).
 - **Why care:** Linear models (e.g. Logistic Regression) get confused splitting weight between the "twins", making coefficients unstable; usually keep only one of the pair (trees like Random Forest handle it better, though feature importance still splits between them).
+
+---
+
+## Machine Learning (`scikit-learn`)
+
+### Train / Test split (avoiding *data leakage*)
+- Always run `train_test_split(X, y, test_size=0.20, random_state=42, stratify=y)` **before** scaling or encoding so `X_test` stays locked away like a real final exam.
+- `stratify=y` keeps the exact same class balance (e.g. `43.33%` satisfied) in both `Train` and `Test`; `random_state=42` makes the split reproducible.
+
+### `ColumnTransformer` + `Pipeline`
+- **`OneHotEncoder(handle_unknown="ignore")`:** turns text categories (`Class`, `Gender`, etc.) into `0`/`1` columns so models don't assume fake order (`2 > 1`).
+- **`StandardScaler()`:** puts numeric columns on the same scale (important for linear models like `LogisticRegression`).
+- **`Pipeline([("prep", preprocesador), ("model", modelo)])`:** bundles preprocessing + model so scaling is learned *only* on `X_train` and re-applied automatically at prediction time (e.g. in Streamlit).
+
+### Main classification model families
+- **`LogisticRegression` (linear baseline):** fast, simple, draws a straight decision boundary (good baseline, misses complex interactions).
+- **`RandomForestClassifier` (ensemble — *Bagging*):** many independent decision trees voting together; limit `max_depth` and `min_samples_leaf` to curb overfitting.
+- **`HistGradientBoostingClassifier` (ensemble — *Boosting*):** sequential trees where each new tree focuses on fixing the previous trees' errors (fast, LightGBM/XGBoost-style, top performer on tabular data).
+
+### Cross-Validation (`5-Fold`) & Hyperparameters (`RandomizedSearchCV`)
+- **`StratifiedKFold(n_splits=5)`:** splits `X_train` into 5 equal blocks and runs 5 rotating 80/20 exams, averaging the 5 scores to verify stability (while `X_test` remains untouched).
+- **Hyperparameters (`RandomizedSearchCV`):** settings tuned *before* training (`max_iter`, `learning_rate`, `max_depth`, `max_leaf_nodes`, `min_samples_leaf`, `l2_regularization`) — use double underscore `model__param` to target the `"model"` step inside a `Pipeline`.
+- **Key metrics:** `Overfitting = Train - Test` (target `< 5%`), `F1` (balance of Precision & Recall), `ROC-AUC` (how well probabilities rank positive vs. negative cases; `0.5` = random, `1.0` = perfect).
+
+### Reading a Confusion Matrix & ROC Curve
+- **Confusion Matrix (Rows = `True` reality, Columns = `Predicted` by model):**
+  - **TN (top-left) & TP (bottom-right):** correct predictions (the diagonal — the darker/bigger, the better).
+  - **FP (top-right, False Positive):** model said *Satisfied*, reality was *Dissatisfied* ("false confidence" — the riskiest business error because you miss an unhappy customer).
+  - **FN (bottom-left, False Negative):** model said *Dissatisfied*, reality was *Satisfied* ("false alarm" — cheaper business error).
+- **Precision vs. Recall:**
+  - **Precision** = of those predicted as positive, how many truly were (`TP / (TP + FP)`).
+  - **Recall** = of all real positives, how many did the model catch (`TP / (TP + FN)`).
+- **ROC Curve & AUC:** plots *True Positive Rate* (y) vs. *False Positive Rate* (x) across all probability thresholds. Dashed diagonal (`AUC = 0.50`) = coin flip; hugging the top-left corner (`AUC ≈ 1.00`) = near-perfect separation.
+- **Feature Importance (`permutation_importance`):** shuffles one column of `X_test` at a time and measures how much the model's score drops — big drop = critical feature; works directly on a full `Pipeline` with original column names.
