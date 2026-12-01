@@ -142,24 +142,24 @@ with tab_pred:
             arr_delay = st.number_input("Retraso en llegada (min)", min_value=0, max_value=1600, value=10, key=f"p1_arr_{fv}")
 
         with c2:
-            st.markdown("**Experiencia digital y embarque (0–5)**")
-            wifi = st.slider("WiFi a bordo", 0, 5, 2, key=f"p1_wifi_{fv}")
-            online_boarding = st.slider("Embarque online", 0, 5, 2, key=f"p1_ob_{fv}")
-            online_booking = st.slider("Facilidad reserva online", 0, 5, 2, key=f"p1_book_{fv}")
-            time_conv = st.slider("Horario conveniente", 0, 5, 3, key=f"p1_time_{fv}")
-            gate_loc = st.slider("Ubicación de la puerta", 0, 5, 3, key=f"p1_gate_{fv}")
-            checkin = st.slider("Servicio de check-in", 0, 5, 3, key=f"p1_chk_{fv}")
-            baggage = st.slider("Gestión de equipaje", 0, 5, 4, key=f"p1_bag_{fv}")
+            st.markdown("**Experiencia digital y embarque (1–5)**")
+            wifi = st.slider("WiFi a bordo", 1, 5, 2, key=f"p1_wifi_{fv}")
+            online_boarding = st.slider("Embarque online", 1, 5, 2, key=f"p1_ob_{fv}")
+            online_booking = st.slider("Facilidad reserva online", 1, 5, 2, key=f"p1_book_{fv}")
+            time_conv = st.slider("Horario conveniente", 1, 5, 3, key=f"p1_time_{fv}")
+            gate_loc = st.slider("Ubicación de la puerta", 1, 5, 3, key=f"p1_gate_{fv}")
+            checkin = st.slider("Servicio de check-in", 1, 5, 3, key=f"p1_chk_{fv}")
+            baggage = st.slider("Gestión de equipaje", 1, 5, 4, key=f"p1_bag_{fv}")
 
         with c3:
-            st.markdown("**Experiencia en cabina (0–5)**")
-            entertainment = st.slider("Entretenimiento a bordo", 0, 5, 3, key=f"p1_ent_{fv}")
-            seat_comfort = st.slider("Comodidad del asiento", 0, 5, 3, key=f"p1_seat_{fv}")
-            leg_room = st.slider("Espacio para piernas", 0, 5, 3, key=f"p1_leg_{fv}")
-            onboard_srv = st.slider("Servicio a bordo", 0, 5, 3, key=f"p1_onb_{fv}")
-            inflight_srv = st.slider("Atención en vuelo", 0, 5, 4, key=f"p1_inf_{fv}")
-            food = st.slider("Comida y bebida", 0, 5, 3, key=f"p1_food_{fv}")
-            cleanliness = st.slider("Limpieza", 0, 5, 3, key=f"p1_cln_{fv}")
+            st.markdown("**Experiencia en cabina (1–5)**")
+            entertainment = st.slider("Entretenimiento a bordo", 1, 5, 3, key=f"p1_ent_{fv}")
+            seat_comfort = st.slider("Comodidad del asiento", 1, 5, 3, key=f"p1_seat_{fv}")
+            leg_room = st.slider("Espacio para piernas", 1, 5, 3, key=f"p1_leg_{fv}")
+            onboard_srv = st.slider("Servicio a bordo", 1, 5, 3, key=f"p1_onb_{fv}")
+            inflight_srv = st.slider("Atención en vuelo", 1, 5, 4, key=f"p1_inf_{fv}")
+            food = st.slider("Comida y bebida", 1, 5, 3, key=f"p1_food_{fv}")
+            cleanliness = st.slider("Limpieza", 1, 5, 3, key=f"p1_cln_{fv}")
 
         submitted = st.form_submit_button("🔮 Predecir satisfacción", type="primary", width="stretch")
 
@@ -266,17 +266,17 @@ with tab_rec:
                 r_gen = st.selectbox("Género", list(MAP_GENERO.keys()), key="rec_gen")
                 r_edad = st.number_input("Edad", 7, 95, 36, key="rec_age")
             with rc2:
-                r_wifi = st.slider("WiFi a bordo", 0, 5, 2, key="rec_wifi")
-                r_ob = st.slider("Embarque online", 0, 5, 2, key="rec_ob")
-                r_book = st.slider("Reserva online", 0, 5, 2, key="rec_book")
-                r_ent = st.slider("Entretenimiento", 0, 5, 2, key="rec_ent")
-                r_seat = st.slider("Comodidad asiento", 0, 5, 3, key="rec_seat")
+                r_wifi = st.slider("WiFi a bordo", 1, 5, 2, key="rec_wifi")
+                r_ob = st.slider("Embarque online", 1, 5, 2, key="rec_ob")
+                r_book = st.slider("Reserva online", 1, 5, 2, key="rec_book")
+                r_ent = st.slider("Entretenimiento", 1, 5, 2, key="rec_ent")
+                r_seat = st.slider("Comodidad asiento", 1, 5, 3, key="rec_seat")
             with rc3:
-                r_bag = st.slider("Gestión equipaje", 0, 5, 3, key="rec_bag")
-                r_chk = st.slider("Check-in", 0, 5, 3, key="rec_chk")
-                r_inf = st.slider("Atención en vuelo", 0, 5, 3, key="rec_inf")
-                r_cln = st.slider("Limpieza", 0, 5, 2, key="rec_cln")
-                r_food = st.slider("Comida y bebida", 0, 5, 2, key="rec_food")
+                r_bag = st.slider("Gestión equipaje", 1, 5, 3, key="rec_bag")
+                r_chk = st.slider("Check-in", 1, 5, 3, key="rec_chk")
+                r_inf = st.slider("Atención en vuelo", 1, 5, 3, key="rec_inf")
+                r_cln = st.slider("Limpieza", 1, 5, 2, key="rec_cln")
+                r_food = st.slider("Comida y bebida", 1, 5, 2, key="rec_food")
 
             datos_rec = {
                 "Gender": MAP_GENERO[r_gen],
@@ -435,7 +435,7 @@ with tab_sim:
                 h2.badge(nivel, color=color_nivel)
                 sim[col_key] = st.slider(
                     titulo,
-                    min_value=0,
+                    min_value=1,
                     max_value=5,
                     value=base[col_key],
                     key=f"sim_{perfil_nombre}_{col_key}",

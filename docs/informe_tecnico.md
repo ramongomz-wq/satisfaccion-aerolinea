@@ -111,3 +111,12 @@ Al permutar cada columna en `X_test` y medir la caída media de `F1`:
 - **`src/train.py`:** reentrena de forma reproducible el modelo ganador (`python -m src.train`) e incluye `reentrenar_con_feedback()` con **control de calidad (*quality gate*)**: solo reemplaza `models/modelo_satisfaccion.joblib` si el nuevo modelo mantiene `Accuracy ≥ 95 %` y `Overfitting < 5 %`.
 - **`src/predict.py`:** inferencia individual (`predecir_pasajero`), motor contrafactual de **IA Prescriptiva** (`recomendar_mejoras`) y persistencia en **SQLite** (`data/predicciones.db`).
 - **`src/app.py` (Streamlit):** aplicación web de 4 pestañas (*Predictor y Feedback*, *Recomendador*, *Simulador What-if* y *Actualización de datos* con editor inline, exportación CSV y reentrenamiento en 1 clic).
+
+### 5.1 Hallazgo de QA en despliegue y mejora de UX (semántica del valor `0`)
+Durante las pruebas funcionales (*QA*) realizadas sobre la aplicación desplegada en Streamlit Cloud (`Simulador What-If`), se detectó un comportamiento contraintuitivo: al desplazar todos los controles de servicio a `0`, la probabilidad predicha de satisfacción pasaba del `1,2 %` al **`64,7 %` (`Satisfecho`)**.
+
+- **Diagnóstico basado en datos:** En la encuesta original, la escala de satisfacción real va de **`1` (muy malo) a `5` (excelente)**, mientras que el **`0` codifica *"No aplicable / servicio no utilizado"* (`N/A`)**, no una puntuación mínima. Al auditar el dataset (`103.904` registros) se confirmó un patrón no monótono muy marcado:
+  - `Inflight wifi service = 0` (`3.103` pasajeros): **`99,74 %` satisfechos** (frente a `32,54 %` en nota `1`, `24,87 %` en nota `2` y `99,08 %` en nota `5`).
+  - `Online boarding = 0` (`2.428` pasajeros): **`55,64 %` satisfechos** (frente a `13,78 %` en nota `1`).
+  - Al ser un modelo basado en árboles (`HistGradientBoostingClassifier`), reprodujo fielmente ese patrón histórico al recibir `0` en la segunda variable más determinante (`WiFi`).
+- **Solución aplicada en producto ([`src/app.py`](../src/app.py)):** Se restringió el rango de todos los *sliders* de valoración de las 3 pestañas interactivas (*Predictor*, *Recomendador* y *Simulador*) a **`1–5`**, alineando la interfaz con la semántica real que espera un usuario de negocio y evitando falsos positivos por interpretar `0` como "pésimo". Validado con `AppTest` y la batería de tests unitarios (`pytest -v`: `5 passed`).
