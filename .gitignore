@@ -16,3 +16,7 @@ __pycache__/
 # Archivos temporales del sistema operativo
 .DS_Store
 Thumbs.db
+
+# Base de datos local generada por Streamlit y carpeta local de skills
+data/*.db
+.agents/

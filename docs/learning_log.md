@@ -1,6 +1,7 @@
 # Learning Log & Personal Cheat Sheet
 
-A growing reference of tips, shortcuts, and workflows learned while building this project.
+> **What is this document?** A living technical journal capturing every command, workflow, and Data Science concept learned hands-on while building this project *(Spanish version available in [`log_aprendizaje.md`](log_aprendizaje.md))*.  
+> **What you'll find inside:** Practical shortcuts and explanations for VS Code + WSL2, Git/GitHub team workflows, Pandas memory optimization, `scikit-learn` modeling & evaluation, Prescriptive AI, `SQLite`, and `Docker`.
 
 ---
 
@@ -202,3 +203,18 @@ A boxplot slices all values from smallest to largest into **4 quarters (25% each
 - **Run package scripts with `-m` (`--module`):** Use `python -m src.train` or `python -m src.predict` from the project root so Python recognizes `src` as a package and `from src.preprocess import ...` works cleanly.
 - **Save & load models (`joblib`):** `joblib.dump(pipeline, "models/modelo_satisfaccion.joblib")` exports the trained `Pipeline` to disk; `joblib.load(...)` reloads it in <1s for predictions in Streamlit.
 - **Built-in SQL persistence (`sqlite3`):** Python includes `sqlite3` out of the box (no extra server needed) to store app predictions, raw inputs (JSON) for future retraining, and real user feedback (`CREATE TABLE IF NOT EXISTS`, `INSERT`, `UPDATE`, `pd.read_sql_query`).
+
+---
+
+## Docker (`Dockerfile`)
+- **Mental model:** `Dockerfile` = recipe → `docker build` cooks the **image** (mold) → `docker run` starts a **container** (running isolated app, identical on any PC or cloud server).
+- **The 6 core instructions:**
+  - `FROM python:3.12-slim` → base lightweight Linux + Python 3.12 image.
+  - `WORKDIR /app` → sets the working folder inside the container (`mkdir && cd`).
+  - `COPY requirements.txt .` + `RUN pip install --no-cache-dir -r requirements.txt` → copy & install dependencies **before** app code so Docker caches this layer when you only edit `.py` files (`--no-cache-dir` keeps image small).
+  - `COPY . .` → copies your project into `/app` (pair with `.dockerignore` to exclude `.venv/`, `.git/`, `*.db`).
+  - `EXPOSE 8501` → documents the port Streamlit listens on.
+  - `CMD ["streamlit", "run", "src/app.py", "--server.port=8501", "--server.address=0.0.0.0"]` → startup command (`0.0.0.0` lets your browser outside the container connect).
+- **Build & run commands:**
+  - `docker build -t satisfaccion-aerolinea .` (`-t` = `--tag`, names the image; `.` = build context here).
+  - `docker run -p 8501:8501 satisfaccion-aerolinea` (`-p` = `--publish`, maps host port `8501` → container port `8501`).

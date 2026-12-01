@@ -6,12 +6,15 @@ numpy
 matplotlib
 seaborn
 
-# Machine Learning & Deep Learning
+# Machine Learning
 scikit-learn
-tensorflow  # includes Keras
+joblib
 
 # Jupyter notebooks inside VS Code
 ipykernel
 
 # Web app
 streamlit
+
+# Automated testing
+pytest
