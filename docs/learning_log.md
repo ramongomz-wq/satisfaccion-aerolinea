@@ -193,3 +193,10 @@ A boxplot slices all values from smallest to largest into **4 quarters (25% each
   - **Recall** = of all real positives, how many did the model catch (`TP / (TP + FN)`).
 - **ROC Curve & AUC:** plots *True Positive Rate* (y) vs. *False Positive Rate* (x) across all probability thresholds. Dashed diagonal (`AUC = 0.50`) = coin flip; hugging the top-left corner (`AUC ≈ 1.00`) = near-perfect separation.
 - **Feature Importance (`permutation_importance`):** shuffles one column of `X_test` at a time and measures how much the model's score drops — big drop = critical feature; works directly on a full `Pipeline` with original column names.
+
+### Modularizing ML code (`src/preprocess.py` & DRY)
+- **Why move cleaning from notebooks to `src/preprocess.py`:** Notebooks are for exploration; reusable `.py` modules let `train.py`, `predict.py`, Streamlit, and unit tests all import the **exact same** cleaning rules (`limpiar_dataframe`, `construir_preprocesador`) without copy-pasting (**DRY** = *Don't Repeat Yourself*).
+- **Defensive `drop(..., errors="ignore")`:** Safely drops `Unnamed: 0` / `id` if present without crashing when new data from an app/form doesn't include those columns.
+- **Run package scripts with `-m` (`--module`):** Use `python -m src.train` or `python -m src.predict` from the project root so Python recognizes `src` as a package and `from src.preprocess import ...` works cleanly.
+- **Save & load models (`joblib`):** `joblib.dump(pipeline, "models/modelo_satisfaccion.joblib")` exports the trained `Pipeline` to disk; `joblib.load(...)` reloads it in <1s for predictions in Streamlit.
+- **Built-in SQL persistence (`sqlite3`):** Python includes `sqlite3` out of the box (no extra server needed) to store app predictions, raw inputs (JSON) for future retraining, and real user feedback (`CREATE TABLE IF NOT EXISTS`, `INSERT`, `UPDATE`, `pd.read_sql_query`).
