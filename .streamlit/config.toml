@@ -1,0 +1,29 @@
+[theme]
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+baseRadius = "0.5rem"
+showWidgetBorder = true
+paddingTop = "1.5rem"
+
+[theme.light]
+primaryColor = "#0B3D91"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6FA"
+textColor = "#1E293B"
+borderColor = "#DCE3EE"
+linkColor = "#0B3D91"
+codeBackgroundColor = "#EFF3F9"
+codeTextColor = "#0F172A"
+dataframeHeaderBackgroundColor = "#0F172A"
+dataframeHeaderTextColor = "#FFFFFF"
+
+[theme.dark]
+primaryColor = "#38BDF8"
+backgroundColor = "#0B1120"
+secondaryBackgroundColor = "#162033"
+textColor = "#F1F5F9"
+borderColor = "#334155"
+linkColor = "#7DD3FC"
+codeBackgroundColor = "#1E293B"
+codeTextColor = "#F8FAFC"
+dataframeHeaderBackgroundColor = "#1E293B"
+dataframeHeaderTextColor = "#F8FAFC"
