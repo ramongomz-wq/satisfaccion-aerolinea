@@ -12,6 +12,23 @@ from src.preprocess import COLS_CAT, COLS_NUM, limpiar_dataframe
 RUTA_MODELO = Path("models/modelo_satisfaccion.joblib")
 RUTA_DB = Path("data/predicciones.db")
 
+SERVICIOS_ACCIONABLES = {
+    "Inflight wifi service": "WiFi a bordo",
+    "Online boarding": "Embarque online",
+    "Ease of Online booking": "Facilidad reserva online",
+    "Inflight entertainment": "Entretenimiento a bordo",
+    "Seat comfort": "Comodidad del asiento",
+    "Leg room service": "Espacio para piernas",
+    "On-board service": "Servicio a bordo",
+    "Inflight service": "Atención en vuelo",
+    "Baggage handling": "Gestión de equipaje",
+    "Checkin service": "Servicio de check-in",
+    "Cleanliness": "Limpieza",
+    "Food and drink": "Comida y bebida",
+    "Gate location": "Ubicación de puerta",
+    "Departure/Arrival time convenient": "Horario conveniente",
+}
+
 
 # --- BLOQUE 1: Cargar el modelo entrenado ---
 def cargar_modelo(ruta_modelo: Path = RUTA_MODELO):
@@ -38,7 +55,7 @@ def predecir_pasajero(datos_pasajero: dict, modelo=None) -> dict:
 
     return {
         "prediccion": pred,
-        "etiqueta": "Satisfecho" if pred == 1 else "Neutral o Insatisfecho",
+        "etiqueta": "Satisfecho" if pred == 1 else "Insatisfecho",
         "prob_satisfecho": round(prob_sat, 2),
     }
 
@@ -91,13 +108,14 @@ def guardar_prediccion(datos_pasajero: dict, resultado: dict, ruta_db: Path = RU
 
 
 # --- BLOQUE 4: Registrar feedback real y calcular métricas en producción ---
-def guardar_feedback(registro_id: int, satisfaccion_real: int, ruta_db: Path = RUTA_DB) -> None:
-    """Actualiza el valor real (1 = Satisfecho, 0 = Neutral/Insatisfecho) para monitorizar rendimiento."""
+def guardar_feedback(registro_id: int, satisfaccion_real: int | None, ruta_db: Path = RUTA_DB) -> None:
+    """Actualiza el valor real (1 = Satisfecho, 0 = Neutral/Insatisfecho, None = Pendiente)."""
     inicializar_db(ruta_db)
+    valor_sql = None if satisfaccion_real is None else int(satisfaccion_real)
     with sqlite3.connect(ruta_db) as conn:
         conn.execute(
             "UPDATE predicciones SET feedback_real = ? WHERE id = ?",
-            (int(satisfaccion_real), int(registro_id)),
+            (valor_sql, int(registro_id)),
         )
 
 
@@ -122,6 +140,122 @@ def obtener_metricas_produccion(ruta_db: Path = RUTA_DB) -> dict:
         "total_con_feedback": n_feedback,
         "accuracy_produccion": round(aciertos, 2) if aciertos is not None else None,
         "historial": df_db,
+    }
+
+
+# --- BLOQUE 4B: Recomendador prescriptivo (análisis contrafactual) ---
+def _predecir_lote_probs(filas: list[dict], modelo) -> list[float]:
+    """Predice probabilidades de satisfacción (%) para un lote de escenarios en una sola llamada."""
+    df_lote = limpiar_dataframe(pd.DataFrame(filas))[COLS_CAT + COLS_NUM]
+    probs = modelo.predict_proba(df_lote)[:, 1] * 100
+    return [float(p) for p in probs]
+
+
+def recomendar_mejoras(
+    datos_pasajero: dict,
+    modelo=None,
+    objetivo_prob: float = 50.0,
+    max_pasos: int = 4,
+) -> dict:
+    """Calcula el impacto individual de cada servicio y el plan mínimo para llevar al cliente a Satisfecho."""
+    if modelo is None:
+        modelo = cargar_modelo()
+
+    base = predecir_pasajero(datos_pasajero, modelo=modelo)
+    prob_base = base["prob_satisfecho"]
+
+    # 1. Impacto individual de subir cada servicio mejorable (< 5) a 5
+    escenarios_ind = []
+    meta_ind = []
+    for col, nombre_es in SERVICIOS_ACCIONABLES.items():
+        val_actual = int(datos_pasajero[col])
+        if val_actual < 5:
+            copia = datos_pasajero.copy()
+            copia[col] = 5
+            escenarios_ind.append(copia)
+            meta_ind.append((col, nombre_es, val_actual, 5))
+
+    ranking_individual = []
+    if escenarios_ind:
+        probs_ind = _predecir_lote_probs(escenarios_ind, modelo)
+        for (col, nombre_es, val_ini, val_fin), prob_nueva in zip(meta_ind, probs_ind):
+            ranking_individual.append({
+                "columna": col,
+                "servicio": nombre_es,
+                "valor_actual": val_ini,
+                "valor_sugerido": val_fin,
+                "prob_resultante": round(prob_nueva, 2),
+                "ganancia_pp": round(prob_nueva - prob_base, 2),
+            })
+        ranking_individual.sort(key=lambda x: x["ganancia_pp"], reverse=True)
+
+    # 2. Plan mínimo paso a paso (greedy counterfactual) hasta superar objetivo_prob
+    ya_satisfecho = prob_base >= objetivo_prob
+    plan_minimo = []
+    estado = datos_pasajero.copy()
+    prob_actual = prob_base
+    usados = set()
+
+    if not ya_satisfecho:
+        for _ in range(max_pasos):
+            if prob_actual >= objetivo_prob:
+                break
+            candidatos = []
+            meta_cand = []
+            for col, nombre_es in SERVICIOS_ACCIONABLES.items():
+                if col in usados:
+                    continue
+                val_ini = int(estado[col])
+                for objetivo_nota in (4, 5):
+                    if val_ini < objetivo_nota:
+                        copia = estado.copy()
+                        copia[col] = objetivo_nota
+                        candidatos.append(copia)
+                        meta_cand.append((col, nombre_es, val_ini, objetivo_nota))
+
+            if not candidatos:
+                break
+
+            probs_cand = _predecir_lote_probs(candidatos, modelo)
+
+            # Preferimos una mejora menor (nota 4) si ya cumple el objetivo; si no, la mayor ganancia
+            cumplen = [
+                (m, p) for m, p in zip(meta_cand, probs_cand) if p >= objetivo_prob
+            ]
+            if cumplen:
+                # Entre las que ya alcanzan el objetivo, elegimos el menor salto (nota 4 antes que 5) y mayor prob
+                mejor_meta, mejor_prob = min(
+                    cumplen, key=lambda item: (item[0][3] - item[0][2], -item[1])
+                )
+            else:
+                mejor_meta, mejor_prob = max(zip(meta_cand, probs_cand), key=lambda item: item[1])
+
+            ganancia = mejor_prob - prob_actual
+            if ganancia <= 0.1:
+                break
+
+            col_win, nombre_win, val_ini, val_fin = mejor_meta
+            estado[col_win] = val_fin
+            usados.add(col_win)
+            plan_minimo.append({
+                "paso": len(plan_minimo) + 1,
+                "columna": col_win,
+                "servicio": nombre_win,
+                "de": val_ini,
+                "a": val_fin,
+                "ganancia_pp": round(ganancia, 2),
+                "prob_tras_paso": round(mejor_prob, 2),
+            })
+            prob_actual = mejor_prob
+
+    return {
+        "base": base,
+        "objetivo_prob": objetivo_prob,
+        "ya_satisfecho": ya_satisfecho,
+        "objetivo_alcanzado": prob_actual >= objetivo_prob,
+        "prob_final": round(prob_actual, 2),
+        "plan_minimo": plan_minimo,
+        "ranking_individual": ranking_individual,
     }
 
 

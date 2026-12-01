@@ -192,6 +192,8 @@ A boxplot slices all values from smallest to largest into **4 quarters (25% each
   - **Precision** = of those predicted as positive, how many truly were (`TP / (TP + FP)`).
   - **Recall** = of all real positives, how many did the model catch (`TP / (TP + FN)`).
 - **ROC Curve & AUC:** plots *True Positive Rate* (y) vs. *False Positive Rate* (x) across all probability thresholds. Dashed diagonal (`AUC = 0.50`) = coin flip; hugging the top-left corner (`AUC ≈ 1.00`) = near-perfect separation.
+- **Decision Threshold (*umbral de corte*):** By default `scikit-learn` predicts class `1` when `predict_proba >= 50%` (`0.50`), and `0` below `50%`. You can raise it (e.g. `65%`) if a business wants to be extra strict before calling a customer "satisfied".
+- **Counterfactual Explanations / Prescriptive AI (*análisis contrafactual*):** Goes beyond predicting *what* will happen — tests minimal actionable changes (e.g. raising WiFi or Online boarding from 2 → 5) to tell the business *exactly what to change* to flip an unhappy customer into `Satisfied`.
 - **Feature Importance (`permutation_importance`):** shuffles one column of `X_test` at a time and measures how much the model's score drops — big drop = critical feature; works directly on a full `Pipeline` with original column names.
 
 ### Modularizing ML code (`src/preprocess.py` & DRY)
